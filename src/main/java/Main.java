@@ -6,6 +6,9 @@ import java.util.List;
 
 public class Main {
 
+    private static File currentDirectory =
+            new File(System.getProperty("user.dir"));
+
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
@@ -33,7 +36,21 @@ public class Main {
                 System.out.println(String.join(" ", cmdArgs));
 
             } else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.getAbsolutePath());
+
+            } else if (command.equals("cd")) {
+                if (cmdArgs.length > 0) {
+                    File newDir = new File(cmdArgs[0]);
+
+                    if (newDir.exists() && newDir.isDirectory()) {
+                        currentDirectory = newDir;
+                    } else {
+                        System.out.println(
+                            "cd: " + cmdArgs[0]
+                            + ": No such file or directory"
+                        );
+                    }
+                }
 
             } else if (command.equals("type")) {
                 handleType(cmdArgs);
@@ -48,6 +65,8 @@ public class Main {
                         fullCmd.addAll(Arrays.asList(cmdArgs));
 
                         ProcessBuilder pb = new ProcessBuilder(fullCmd);
+
+                        pb.directory(currentDirectory);
                         pb.inheritIO();
 
                         Process process = pb.start();
@@ -73,7 +92,8 @@ public class Main {
         if (cmd.equals("echo")
                 || cmd.equals("exit")
                 || cmd.equals("type")
-                || cmd.equals("pwd")) {
+                || cmd.equals("pwd")
+                || cmd.equals("cd")) {
 
             System.out.println(cmd + " is a shell builtin");
 
@@ -98,7 +118,9 @@ public class Main {
         for (String dir : pathEnv.split(File.pathSeparator)) {
             File file = new File(dir, cmd);
 
-            if (file.exists() && file.isFile() && file.canExecute()) {
+            if (file.exists()
+                    && file.isFile()
+                    && file.canExecute()) {
                 return file.getAbsolutePath();
             }
         }
