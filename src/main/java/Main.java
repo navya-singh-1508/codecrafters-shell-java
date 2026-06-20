@@ -8,18 +8,18 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine().trim();
             
-            // Check for exit FIRST
-            if (input.equals("exit 0")) {
+            if (input.equals("exit 0") || input.equals("exit")) {
                 System.exit(0);
-            } else if (input.equals("exit")) { // Also handle bare 'exit'
-                System.exit(0);
-            } 
-            // Then check for echo
-            else if (input.startsWith("echo ")) {
+            } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
-            } 
-            // Finally, handle unknowns
-            else {
+            } else if (input.startsWith("type ")) {
+                String cmdToFind = input.substring(5);
+                if (cmdToFind.equals("echo") || cmdToFind.equals("exit") || cmdToFind.equals("type")) {
+                    System.out.println(cmdToFind + " is a shell builtin");
+                } else {
+                    System.out.println(cmdToFind + ": not found");
+                }
+            } else {
                 System.out.println(input + ": command not found");
             }
         }
