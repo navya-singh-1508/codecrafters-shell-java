@@ -30,21 +30,42 @@ public class Main {
             String[] cmdArgs = Arrays.copyOfRange(parts, 1, parts.length);
 
             if (command.equals("exit")) {
+
                 System.exit(0);
 
             } else if (command.equals("echo")) {
+
                 System.out.println(String.join(" ", cmdArgs));
 
             } else if (command.equals("pwd")) {
+
                 System.out.println(currentDirectory.getAbsolutePath());
 
             } else if (command.equals("cd")) {
-                if (cmdArgs.length > 0) {
-                    File newDir = new File(cmdArgs[0]);
 
-                    if (newDir.exists() && newDir.isDirectory()) {
-                        currentDirectory = newDir;
+                if (cmdArgs.length > 0) {
+
+                    File target;
+
+                    if (new File(cmdArgs[0]).isAbsolute()) {
+                        target = new File(cmdArgs[0]);
                     } else {
+                        target = new File(currentDirectory, cmdArgs[0]);
+                    }
+
+                    try {
+                        target = target.getCanonicalFile();
+
+                        if (target.exists() && target.isDirectory()) {
+                            currentDirectory = target;
+                        } else {
+                            System.out.println(
+                                "cd: " + cmdArgs[0]
+                                + ": No such file or directory"
+                            );
+                        }
+
+                    } catch (Exception e) {
                         System.out.println(
                             "cd: " + cmdArgs[0]
                             + ": No such file or directory"
@@ -53,13 +74,17 @@ public class Main {
                 }
 
             } else if (command.equals("type")) {
+
                 handleType(cmdArgs);
 
             } else {
+
                 String exePath = findExecutable(command);
 
                 if (exePath != null) {
+
                     try {
+
                         List<String> fullCmd = new ArrayList<>();
                         fullCmd.add(command);
                         fullCmd.addAll(Arrays.asList(cmdArgs));
@@ -73,16 +98,23 @@ public class Main {
                         process.waitFor();
 
                     } catch (Exception e) {
-                        System.out.println(command + ": command not found");
+                        System.out.println(
+                            command + ": command not found"
+                        );
                     }
+
                 } else {
-                    System.out.println(command + ": command not found");
+
+                    System.out.println(
+                        command + ": command not found"
+                    );
                 }
             }
         }
     }
 
     private static void handleType(String[] args) {
+
         if (args.length == 0) {
             return;
         }
@@ -98,6 +130,7 @@ public class Main {
             System.out.println(cmd + " is a shell builtin");
 
         } else {
+
             String path = findExecutable(cmd);
 
             if (path != null) {
@@ -109,6 +142,7 @@ public class Main {
     }
 
     private static String findExecutable(String cmd) {
+
         String pathEnv = System.getenv("PATH");
 
         if (pathEnv == null) {
@@ -116,11 +150,13 @@ public class Main {
         }
 
         for (String dir : pathEnv.split(File.pathSeparator)) {
+
             File file = new File(dir, cmd);
 
             if (file.exists()
                     && file.isFile()
                     && file.canExecute()) {
+
                 return file.getAbsolutePath();
             }
         }
