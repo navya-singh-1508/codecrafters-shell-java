@@ -6,16 +6,14 @@ public class Main {
         
         while (true) {
             System.out.print("$ ");
-            String input = scanner.nextLine();
+            String input = scanner.nextLine().trim();
             
-            // Logic to handle commands
-            if (input.equals("exit 0")) {
+            // Check if the command starts with "exit"
+            if (input.startsWith("exit")) {
                 System.exit(0);
-            } else if (input.startsWith("echo ")) {
-                // We will handle 'echo' later, for now just print the rest
-                System.out.println(input.substring(5));
+            } else if (input.isEmpty()) {
+                continue; // Do nothing if the user just pressed enter
             } else {
-                // If it's not a recognized command, print the "command not found" message
                 System.out.println(input + ": command not found");
             }
         }
