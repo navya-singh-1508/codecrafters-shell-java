@@ -28,17 +28,22 @@ public class Main {
 
             if (command.equals("exit")) {
                 System.exit(0);
+
             } else if (command.equals("echo")) {
                 System.out.println(String.join(" ", cmdArgs));
+
+            } else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+
             } else if (command.equals("type")) {
                 handleType(cmdArgs);
+
             } else {
                 String exePath = findExecutable(command);
 
                 if (exePath != null) {
                     try {
                         List<String> fullCmd = new ArrayList<>();
-
                         fullCmd.add(command);
                         fullCmd.addAll(Arrays.asList(cmdArgs));
 
@@ -65,8 +70,13 @@ public class Main {
 
         String cmd = args[0];
 
-        if (cmd.equals("echo") || cmd.equals("exit") || cmd.equals("type")) {
+        if (cmd.equals("echo")
+                || cmd.equals("exit")
+                || cmd.equals("type")
+                || cmd.equals("pwd")) {
+
             System.out.println(cmd + " is a shell builtin");
+
         } else {
             String path = findExecutable(cmd);
 
