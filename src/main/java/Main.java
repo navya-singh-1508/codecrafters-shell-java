@@ -129,63 +129,94 @@ public class Main {
         }
     }
 
-   private static String[] parseCommand(String input) {
+    private static String[] parseCommand(String input) {
 
-    List<String> tokens = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
 
-    boolean inSingleQuote = false;
-    boolean inDoubleQuote = false;
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
-    for (int i = 0; i < input.length(); i++) {
+        for (int i = 0; i < input.length(); i++) {
 
-        char c = input.charAt(i);
+            char c = input.charAt(i);
 
-        // Backslashes only work outside quotes
-        if (!inSingleQuote && !inDoubleQuote && c == '\\') {
+            if (inSingleQuote) {
 
-            if (i + 1 < input.length()) {
-                current.append(input.charAt(i + 1));
-                i++;
+                if (c == '\'') {
+                    inSingleQuote = false;
+                } else {
+                    current.append(c);
+                }
+
+                continue;
             }
 
-            continue;
-        }
+            if (inDoubleQuote) {
 
-        // Single quotes
-        if (c == '\'' && !inDoubleQuote) {
-            inSingleQuote = !inSingleQuote;
-            continue;
-        }
+                if (c == '\\' && i + 1 < input.length()) {
 
-        // Double quotes
-        if (c == '"' && !inSingleQuote) {
-            inDoubleQuote = !inDoubleQuote;
-            continue;
-        }
+                    char next = input.charAt(i + 1);
 
-        // Token separation
-        if (Character.isWhitespace(c)
-                && !inSingleQuote
-                && !inDoubleQuote) {
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                        continue;
+                    }
 
-            if (current.length() > 0) {
-                tokens.add(current.toString());
-                current.setLength(0);
+                    current.append('\\');
+                    continue;
+                }
+
+                if (c == '"') {
+                    inDoubleQuote = false;
+                    continue;
+                }
+
+                current.append(c);
+                continue;
             }
 
-        } else {
+            if (c == '\\') {
+
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+
+                continue;
+            }
+
+            if (c == '\'') {
+                inSingleQuote = true;
+                continue;
+            }
+
+            if (c == '"') {
+                inDoubleQuote = true;
+                continue;
+            }
+
+            if (Character.isWhitespace(c)) {
+
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+                continue;
+            }
 
             current.append(c);
         }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens.toArray(new String[0]);
     }
 
-    if (current.length() > 0) {
-        tokens.add(current.toString());
-    }
-
-    return tokens.toArray(new String[0]);
-}
     private static void handleType(String[] args) {
 
         if (args.length == 0) {
@@ -200,22 +231,16 @@ public class Main {
                 || cmd.equals("pwd")
                 || cmd.equals("cd")) {
 
-            System.out.println(
-                    cmd + " is a shell builtin");
+            System.out.println(cmd + " is a shell builtin");
 
         } else {
 
             String path = findExecutable(cmd);
 
             if (path != null) {
-
-                System.out.println(
-                        cmd + " is " + path);
-
+                System.out.println(cmd + " is " + path);
             } else {
-
-                System.out.println(
-                        cmd + ": not found");
+                System.out.println(cmd + ": not found");
             }
         }
     }
