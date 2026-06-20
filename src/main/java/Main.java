@@ -129,7 +129,7 @@ public class Main {
         }
     }
 
-    private static String[] parseCommand(String input) {
+   private static String[] parseCommand(String input) {
 
     List<String> tokens = new ArrayList<>();
     StringBuilder current = new StringBuilder();
@@ -141,6 +141,7 @@ public class Main {
 
         char c = input.charAt(i);
 
+        // Backslashes only work outside quotes
         if (!inSingleQuote && !inDoubleQuote && c == '\\') {
 
             if (i + 1 < input.length()) {
@@ -151,16 +152,19 @@ public class Main {
             continue;
         }
 
+        // Single quotes
         if (c == '\'' && !inDoubleQuote) {
             inSingleQuote = !inSingleQuote;
             continue;
         }
 
+        // Double quotes
         if (c == '"' && !inSingleQuote) {
             inDoubleQuote = !inDoubleQuote;
             continue;
         }
 
+        // Token separation
         if (Character.isWhitespace(c)
                 && !inSingleQuote
                 && !inDoubleQuote) {
