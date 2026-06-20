@@ -47,29 +47,40 @@ public class Main {
 
                     File target;
 
-                    if (new File(cmdArgs[0]).isAbsolute()) {
+                    if (cmdArgs[0].equals("~")) {
+
+                        String home = System.getenv("HOME");
+                        target = new File(home);
+
+                    } else if (new File(cmdArgs[0]).isAbsolute()) {
+
                         target = new File(cmdArgs[0]);
+
                     } else {
+
                         target = new File(currentDirectory, cmdArgs[0]);
                     }
 
                     try {
+
                         target = target.getCanonicalFile();
 
                         if (target.exists() && target.isDirectory()) {
+
                             currentDirectory = target;
+
                         } else {
+
                             System.out.println(
-                                "cd: " + cmdArgs[0]
-                                + ": No such file or directory"
-                            );
+                                    "cd: " + cmdArgs[0]
+                                            + ": No such file or directory");
                         }
 
                     } catch (Exception e) {
+
                         System.out.println(
-                            "cd: " + cmdArgs[0]
-                            + ": No such file or directory"
-                        );
+                                "cd: " + cmdArgs[0]
+                                        + ": No such file or directory");
                     }
                 }
 
@@ -89,7 +100,8 @@ public class Main {
                         fullCmd.add(command);
                         fullCmd.addAll(Arrays.asList(cmdArgs));
 
-                        ProcessBuilder pb = new ProcessBuilder(fullCmd);
+                        ProcessBuilder pb =
+                                new ProcessBuilder(fullCmd);
 
                         pb.directory(currentDirectory);
                         pb.inheritIO();
@@ -98,16 +110,15 @@ public class Main {
                         process.waitFor();
 
                     } catch (Exception e) {
+
                         System.out.println(
-                            command + ": command not found"
-                        );
+                                command + ": command not found");
                     }
 
                 } else {
 
                     System.out.println(
-                        command + ": command not found"
-                    );
+                            command + ": command not found");
                 }
             }
         }
@@ -127,16 +138,22 @@ public class Main {
                 || cmd.equals("pwd")
                 || cmd.equals("cd")) {
 
-            System.out.println(cmd + " is a shell builtin");
+            System.out.println(
+                    cmd + " is a shell builtin");
 
         } else {
 
             String path = findExecutable(cmd);
 
             if (path != null) {
-                System.out.println(cmd + " is " + path);
+
+                System.out.println(
+                        cmd + " is " + path);
+
             } else {
-                System.out.println(cmd + ": not found");
+
+                System.out.println(
+                        cmd + ": not found");
             }
         }
     }
