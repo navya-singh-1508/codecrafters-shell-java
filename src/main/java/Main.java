@@ -8,12 +8,18 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine().trim();
             
-            // Check if the command starts with "exit"
-            if (input.startsWith("exit")) {
+            // Check for exit FIRST
+            if (input.equals("exit 0")) {
                 System.exit(0);
-            } else if (input.isEmpty()) {
-                continue; // Do nothing if the user just pressed enter
-            } else {
+            } else if (input.equals("exit")) { // Also handle bare 'exit'
+                System.exit(0);
+            } 
+            // Then check for echo
+            else if (input.startsWith("echo ")) {
+                System.out.println(input.substring(5));
+            } 
+            // Finally, handle unknowns
+            else {
                 System.out.println(input + ": command not found");
             }
         }
