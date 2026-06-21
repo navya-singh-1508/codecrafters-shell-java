@@ -392,34 +392,49 @@ public class Main {
     }
 
     public static void printJobs(File stdoutRedirectFile) throws Exception {
+        reapCompletedJobs(stdoutRedirectFile);
+
+        for (int i = 0; i < backgroundJobs.size(); i++) {
+            BackgroundJob job = backgroundJobs.get(i);
+            String marker = getJobMarker(i, backgroundJobs.size());
+
+            printStdout(
+                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &",
+                    stdoutRedirectFile
+            );
+        }
+    }
+
+    public static void reapCompletedJobs(File stdoutRedirectFile) throws Exception {
         List<BackgroundJob> completedJobs = new ArrayList<>();
 
         for (int i = 0; i < backgroundJobs.size(); i++) {
             BackgroundJob job = backgroundJobs.get(i);
-            String marker = " ";
+            String marker = getJobMarker(i, backgroundJobs.size());
             boolean finished = job.process.waitFor(100, TimeUnit.MILLISECONDS);
-            boolean running = !finished;
 
-            if (i == backgroundJobs.size() - 1) {
-                marker = "+";
-            } else if (i == backgroundJobs.size() - 2) {
-                marker = "-";
-            }
-
-            if (!running) {
+            if (finished) {
                 completedJobs.add(job);
+                printStdout(
+                        "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", "Done") + job.command,
+                        stdoutRedirectFile
+                );
             }
-
-            String status = running ? "Running" : "Done";
-            String command = running ? job.command + " &" : job.command;
-
-            printStdout(
-                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", status) + command,
-                    stdoutRedirectFile
-            );
         }
 
         backgroundJobs.removeAll(completedJobs);
+    }
+
+    public static String getJobMarker(int index, int size) {
+        if (index == size - 1) {
+            return "+";
+        }
+
+        if (index == size - 2) {
+            return "-";
+        }
+
+        return " ";
     }
 
     public static File resolveCdPath(String path, File currentDirectory) throws Exception {
@@ -448,6 +463,7 @@ public class Main {
         File currentDirectory = new File(System.getProperty("user.dir")).getCanonicalFile();
 
         while (true) {
+            reapCompletedJobs(null);
             System.out.print("$ ");
 
             String input = sc.nextLine();
