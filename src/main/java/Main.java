@@ -32,7 +32,6 @@ public class Main {
             File stdoutFile = null;
             File stderrFile = null;
             boolean appendStdout = false;
-            boolean appendStderr = false;
 
             for (int i = 0; i < tokens.length; i++) {
                 if (tokens[i].equals(">") || tokens[i].equals("1>")) {
@@ -50,13 +49,6 @@ public class Main {
                 } else if (tokens[i].equals("2>")) {
                     if (i + 1 < tokens.length) {
                         stderrFile = new File(tokens[i + 1]);
-                        appendStderr = false;
-                        i++;
-                    }
-                } else if (tokens[i].equals("2>>")) {
-                    if (i + 1 < tokens.length) {
-                        stderrFile = new File(tokens[i + 1]);
-                        appendStderr = true;
                         i++;
                     }
                 } else {
@@ -88,14 +80,7 @@ public class Main {
                         if (!stderrFile.isAbsolute()) {
                             stderrFile = new File(currentDirectory, stderrFile.getPath());
                         }
-                        
-                        if (appendStderr) {
-                            if (!stderrFile.exists()) {
-                                Files.write(stderrFile.toPath(), new byte[0], StandardOpenOption.CREATE);
-                            }
-                        } else {
-                            Files.write(stderrFile.toPath(), new byte[0]);
-                        }
+                        Files.write(stderrFile.toPath(), new byte[0]);
                     } catch (Exception e) {
                         e.printStackTrace();
                     }
@@ -157,11 +142,7 @@ public class Main {
                             if (!stderrFile.isAbsolute()) {
                                 stderrFile = new File(currentDirectory, stderrFile.getPath());
                             }
-                            if (appendStderr) {
-                                pb.redirectError(ProcessBuilder.Redirect.appendTo(stderrFile));
-                            } else {
-                                pb.redirectError(stderrFile);
-                            }
+                            pb.redirectError(stderrFile);
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
@@ -292,23 +273,22 @@ public class Main {
                     current.setLength(0);
                 }
             } else {
+                // Check ahead for redirection operators to separate them cleanly
                 String sub = input.substring(i);
-                
-                if (sub.startsWith("1>>") || sub.startsWith("2>>")) {
-                    if (current.length() > 0) { tokens.add(current.toString()); current.setLength(0); }
-                    tokens.add(sub.substring(0, 3));
-                    i += 2; 
-                } else if (sub.startsWith(">>")) {
-                    if (current.length() > 0) { tokens.add(current.toString()); current.setLength(0); }
-                    tokens.add(">>");
-                    i += 1;
-                } else if (sub.startsWith("1>") || sub.startsWith("2>")) {
-                    if (current.length() > 0) { tokens.add(current.toString()); current.setLength(0); }
-                    tokens.add(sub.substring(0, 2));
-                    i += 1; 
-                } else if (sub.startsWith(">")) {
-                    if (current.length() > 0) { tokens.add(current.toString()); current.setLength(0); }
-                    tokens.add(">");
+                if (sub.startsWith(">>") || sub.startsWith("1>>")) {
+                    if (current.length() > 0) {
+                        tokens.add(current.toString());
+                        current.setLength(0);
+                    }
+                    tokens.add(sub.startsWith(">>") ? ">>" : "1>>");
+                    i += sub.startsWith(">>") ? 1 : 2;
+                } else if (sub.startsWith(">") || sub.startsWith("1>") || sub.startsWith("2>")) {
+                    if (current.length() > 0) {
+                        tokens.add(current.toString());
+                        current.setLength(0);
+                    }
+                    tokens.add(sub.startsWith("2>") ? "2>" : (sub.startsWith("1>") ? "1>" : ">"));
+                    i += sub.startsWith(">") ? 0 : 1; 
                 } else {
                     current.append(c);
                 }
