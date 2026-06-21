@@ -23,21 +23,26 @@ public class Main {
         File stderrRedirectFile;
         boolean stdoutAppend;
         boolean stderrAppend;
+        boolean background;
 
         ParsedLine(
                 List<String> tokens,
                 File stdoutRedirectFile,
                 File stderrRedirectFile,
                 boolean stdoutAppend,
-                boolean stderrAppend
+                boolean stderrAppend,
+                boolean background
         ) {
             this.tokens = tokens;
             this.stdoutRedirectFile = stdoutRedirectFile;
             this.stderrRedirectFile = stderrRedirectFile;
             this.stdoutAppend = stdoutAppend;
             this.stderrAppend = stderrAppend;
+            this.background = background;
         }
     }
+
+    private static int nextJobNumber = 1;
 
     public static boolean isBuiltin(String command) {
         return command.equals("echo")
@@ -194,12 +199,17 @@ public class Main {
 
         boolean stdoutAppend = false;
         boolean stderrAppend = false;
+        boolean background = false;
 
         for (int i = 0; i < parsedTokens.size(); i++) {
             Token token = parsedTokens.get(i);
             String text = token.text;
 
-            if (!token.quoted && (text.equals(">") || text.equals("1>"))) {
+            if (!token.quoted && text.equals("&") && i == parsedTokens.size() - 1) {
+                background = true;
+            }
+
+            else if (!token.quoted && (text.equals(">") || text.equals("1>"))) {
                 if (i + 1 < parsedTokens.size()) {
                     stdoutRedirectFile = resolveFilePath(parsedTokens.get(i + 1).text, currentDirectory);
                     stdoutAppend = false;
@@ -241,7 +251,8 @@ public class Main {
                 stdoutRedirectFile,
                 stderrRedirectFile,
                 stdoutAppend,
-                stderrAppend
+                stderrAppend,
+                background
         );
     }
 
@@ -319,7 +330,8 @@ public class Main {
             File stdoutRedirectFile,
             File stderrRedirectFile,
             boolean stdoutAppend,
-            boolean stderrAppend
+            boolean stderrAppend,
+            boolean background
     ) throws Exception {
         String command = tokens.get(0);
 
@@ -352,7 +364,13 @@ public class Main {
         }
 
         Process process = processBuilder.start();
-        process.waitFor();
+
+        if (background) {
+            System.out.println("[" + nextJobNumber + "] " + process.pid());
+            nextJobNumber++;
+        } else {
+            process.waitFor();
+        }
     }
 
     public static File resolveCdPath(String path, File currentDirectory) throws Exception {
@@ -399,6 +417,7 @@ public class Main {
 
             boolean stdoutAppend = parsedLine.stdoutAppend;
             boolean stderrAppend = parsedLine.stderrAppend;
+            boolean background = parsedLine.background;
 
             if (tokens.isEmpty()) {
                 continue;
@@ -480,7 +499,8 @@ public class Main {
                         stdoutRedirectFile,
                         stderrRedirectFile,
                         stdoutAppend,
-                        stderrAppend
+                        stderrAppend,
+                        background
                 );
             }
         }
