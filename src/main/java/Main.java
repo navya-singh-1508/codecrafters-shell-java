@@ -55,7 +55,6 @@ public class Main {
         }
     }
 
-    private static int nextJobNumber = 1;
     private static final List<BackgroundJob> backgroundJobs = new ArrayList<>();
 
     public static boolean isBuiltin(String command) {
@@ -382,13 +381,24 @@ public class Main {
         Process process = processBuilder.start();
 
         if (background) {
-            int jobNumber = nextJobNumber;
+            int jobNumber = getNextJobNumber();
             backgroundJobs.add(new BackgroundJob(jobNumber, process, commandLine));
             System.out.println("[" + jobNumber + "] " + process.pid());
-            nextJobNumber++;
         } else {
             process.waitFor();
         }
+    }
+
+    public static int getNextJobNumber() {
+        int maxJobNumber = 0;
+
+        for (BackgroundJob job : backgroundJobs) {
+            if (job.jobNumber > maxJobNumber) {
+                maxJobNumber = job.jobNumber;
+            }
+        }
+
+        return maxJobNumber + 1;
     }
 
     public static void printJobs(File stdoutRedirectFile) throws Exception {
