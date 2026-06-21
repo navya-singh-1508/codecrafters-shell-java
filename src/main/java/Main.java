@@ -391,13 +391,28 @@ public class Main {
     }
 
     public static void printJobs(File stdoutRedirectFile) throws Exception {
+        List<BackgroundJob> runningJobs = new ArrayList<>();
+
         for (BackgroundJob job : backgroundJobs) {
             if (job.process.isAlive()) {
-                printStdout(
-                        "[" + job.jobNumber + "]+  " + String.format("%-24s", "Running") + job.command,
-                        stdoutRedirectFile
-                );
+                runningJobs.add(job);
             }
+        }
+
+        for (int i = 0; i < runningJobs.size(); i++) {
+            BackgroundJob job = runningJobs.get(i);
+            String marker = " ";
+
+            if (i == runningJobs.size() - 1) {
+                marker = "+";
+            } else if (i == runningJobs.size() - 2) {
+                marker = "-";
+            }
+
+            printStdout(
+                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command,
+                    stdoutRedirectFile
+            );
         }
     }
 
