@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
@@ -178,6 +179,17 @@ public class Main {
                     } else {
                         tokens.add(new Token(">", false));
                     }
+                }
+
+                else if (ch == '|') {
+                    if (tokenStarted) {
+                        tokens.add(new Token(current.toString(), tokenQuoted));
+                        current.setLength(0);
+                        tokenStarted = false;
+                        tokenQuoted = false;
+                    }
+
+                    tokens.add(new Token("|", false));
                 }
 
                 else {
@@ -389,6 +401,86 @@ public class Main {
         }
     }
 
+    public static int findPipeIndex(List<String> tokens) {
+        for (int i = 0; i < tokens.size(); i++) {
+            if (tokens.get(i).equals("|")) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public static void runPipeline(
+            List<String> tokens,
+            File currentDirectory,
+            File stdoutRedirectFile,
+            File stderrRedirectFile,
+            boolean stdoutAppend
+    ) throws Exception {
+        int pipeIndex = findPipeIndex(tokens);
+
+        if (pipeIndex <= 0 || pipeIndex >= tokens.size() - 1) {
+            return;
+        }
+
+        List<String> leftTokens = new ArrayList<>(tokens.subList(0, pipeIndex));
+        List<String> rightTokens = new ArrayList<>(tokens.subList(pipeIndex + 1, tokens.size()));
+
+        if (!canExecuteCommand(leftTokens.get(0), currentDirectory)) {
+            printStderr(leftTokens.get(0) + ": command not found", stderrRedirectFile);
+            return;
+        }
+
+        if (!canExecuteCommand(rightTokens.get(0), currentDirectory)) {
+            printStderr(rightTokens.get(0) + ": command not found", stderrRedirectFile);
+            return;
+        }
+
+        ProcessBuilder leftBuilder = new ProcessBuilder(leftTokens);
+        leftBuilder.directory(currentDirectory);
+        leftBuilder.redirectInput(ProcessBuilder.Redirect.INHERIT);
+        leftBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);
+
+        ProcessBuilder rightBuilder = new ProcessBuilder(rightTokens);
+        rightBuilder.directory(currentDirectory);
+        rightBuilder.redirectInput(ProcessBuilder.Redirect.PIPE);
+
+        if (stdoutRedirectFile != null) {
+            if (stdoutAppend) {
+                rightBuilder.redirectOutput(ProcessBuilder.Redirect.appendTo(stdoutRedirectFile));
+            } else {
+                rightBuilder.redirectOutput(stdoutRedirectFile);
+            }
+        } else {
+            rightBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        }
+
+        if (stderrRedirectFile != null) {
+            leftBuilder.redirectError(ProcessBuilder.Redirect.appendTo(stderrRedirectFile));
+            rightBuilder.redirectError(ProcessBuilder.Redirect.appendTo(stderrRedirectFile));
+        } else {
+            leftBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+            rightBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        }
+
+        List<Process> processes = ProcessBuilder.startPipeline(Arrays.asList(leftBuilder, rightBuilder));
+        Process leftProcess = processes.get(0);
+        Process rightProcess = processes.get(1);
+
+        rightProcess.waitFor();
+
+        if (leftProcess.isAlive()) {
+            leftProcess.destroy();
+            if (!leftProcess.waitFor(100, TimeUnit.MILLISECONDS)) {
+                leftProcess.destroyForcibly();
+                leftProcess.waitFor();
+            }
+        } else {
+            leftProcess.waitFor();
+        }
+    }
+
     public static int getNextJobNumber() {
         int maxJobNumber = 0;
 
@@ -509,6 +601,17 @@ public class Main {
 
             prepareRedirectFile(stdoutRedirectFile, stdoutAppend);
             prepareRedirectFile(stderrRedirectFile, stderrAppend);
+
+            if (findPipeIndex(tokens) != -1) {
+                runPipeline(
+                        tokens,
+                        currentDirectory,
+                        stdoutRedirectFile,
+                        stderrRedirectFile,
+                        stdoutAppend
+                );
+                continue;
+            }
 
             String command = tokens.get(0);
 
