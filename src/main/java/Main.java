@@ -382,7 +382,7 @@ public class Main {
 
         if (background) {
             int jobNumber = nextJobNumber;
-            backgroundJobs.add(new BackgroundJob(jobNumber, process, commandLine + " &"));
+            backgroundJobs.add(new BackgroundJob(jobNumber, process, commandLine));
             System.out.println("[" + jobNumber + "] " + process.pid());
             nextJobNumber++;
         } else {
@@ -391,29 +391,34 @@ public class Main {
     }
 
     public static void printJobs(File stdoutRedirectFile) throws Exception {
-        List<BackgroundJob> runningJobs = new ArrayList<>();
+        List<BackgroundJob> completedJobs = new ArrayList<>();
 
-        for (BackgroundJob job : backgroundJobs) {
-            if (job.process.isAlive()) {
-                runningJobs.add(job);
-            }
-        }
-
-        for (int i = 0; i < runningJobs.size(); i++) {
-            BackgroundJob job = runningJobs.get(i);
+        for (int i = 0; i < backgroundJobs.size(); i++) {
+            BackgroundJob job = backgroundJobs.get(i);
             String marker = " ";
+            boolean running = job.process.isAlive();
 
-            if (i == runningJobs.size() - 1) {
+            if (i == backgroundJobs.size() - 1) {
                 marker = "+";
-            } else if (i == runningJobs.size() - 2) {
+            } else if (i == backgroundJobs.size() - 2) {
                 marker = "-";
             }
 
+            if (!running) {
+                job.process.waitFor();
+                completedJobs.add(job);
+            }
+
+            String status = running ? "Running" : "Done";
+            String command = running ? job.command + " &" : job.command;
+
             printStdout(
-                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command,
+                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", status) + command,
                     stdoutRedirectFile
             );
         }
+
+        backgroundJobs.removeAll(completedJobs);
     }
 
     public static File resolveCdPath(String path, File currentDirectory) throws Exception {
