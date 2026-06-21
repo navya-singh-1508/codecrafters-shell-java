@@ -392,17 +392,26 @@ public class Main {
     }
 
     public static void printJobs(File stdoutRedirectFile) throws Exception {
-        reapCompletedJobs(stdoutRedirectFile);
+        List<BackgroundJob> completedJobs = new ArrayList<>();
 
         for (int i = 0; i < backgroundJobs.size(); i++) {
             BackgroundJob job = backgroundJobs.get(i);
             String marker = getJobMarker(i, backgroundJobs.size());
+            boolean finished = job.process.waitFor(100, TimeUnit.MILLISECONDS);
+            String status = finished ? "Done" : "Running";
+            String command = finished ? job.command : job.command + " &";
+
+            if (finished) {
+                completedJobs.add(job);
+            }
 
             printStdout(
-                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", "Running") + job.command + " &",
+                    "[" + job.jobNumber + "]" + marker + "  " + String.format("%-24s", status) + command,
                     stdoutRedirectFile
             );
         }
+
+        backgroundJobs.removeAll(completedJobs);
     }
 
     public static void reapCompletedJobs(File stdoutRedirectFile) throws Exception {
