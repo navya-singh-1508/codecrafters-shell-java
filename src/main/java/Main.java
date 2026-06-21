@@ -4,6 +4,7 @@ import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
 
 public class Main {
 
@@ -396,7 +397,8 @@ public class Main {
         for (int i = 0; i < backgroundJobs.size(); i++) {
             BackgroundJob job = backgroundJobs.get(i);
             String marker = " ";
-            boolean running = job.process.isAlive();
+            boolean finished = job.process.waitFor(100, TimeUnit.MILLISECONDS);
+            boolean running = !finished;
 
             if (i == backgroundJobs.size() - 1) {
                 marker = "+";
@@ -405,7 +407,6 @@ public class Main {
             }
 
             if (!running) {
-                job.process.waitFor();
                 completedJobs.add(job);
             }
 
