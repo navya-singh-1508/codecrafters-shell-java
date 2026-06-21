@@ -42,7 +42,20 @@ public class Main {
         }
     }
 
+    static class BackgroundJob {
+        int jobNumber;
+        Process process;
+        String command;
+
+        BackgroundJob(int jobNumber, Process process, String command) {
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     private static int nextJobNumber = 1;
+    private static final List<BackgroundJob> backgroundJobs = new ArrayList<>();
 
     public static boolean isBuiltin(String command) {
         return command.equals("echo")
@@ -334,6 +347,7 @@ public class Main {
             boolean background
     ) throws Exception {
         String command = tokens.get(0);
+        String commandLine = String.join(" ", tokens);
 
         if (!canExecuteCommand(command, currentDirectory)) {
             printStderr(command + ": command not found", stderrRedirectFile);
@@ -342,6 +356,7 @@ public class Main {
 
         ProcessBuilder processBuilder = new ProcessBuilder(tokens);
         processBuilder.directory(currentDirectory);
+        processBuilder.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
         if (stdoutRedirectFile != null) {
             if (stdoutAppend) {
@@ -366,10 +381,23 @@ public class Main {
         Process process = processBuilder.start();
 
         if (background) {
-            System.out.println("[" + nextJobNumber + "] " + process.pid());
+            int jobNumber = nextJobNumber;
+            backgroundJobs.add(new BackgroundJob(jobNumber, process, commandLine + " &"));
+            System.out.println("[" + jobNumber + "] " + process.pid());
             nextJobNumber++;
         } else {
             process.waitFor();
+        }
+    }
+
+    public static void printJobs(File stdoutRedirectFile) throws Exception {
+        for (BackgroundJob job : backgroundJobs) {
+            if (job.process.isAlive()) {
+                printStdout(
+                        "[" + job.jobNumber + "]+  " + String.format("%-24s", "Running") + job.command,
+                        stdoutRedirectFile
+                );
+            }
         }
     }
 
@@ -488,8 +516,7 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
-                // At this stage, jobs is only registered as a builtin.
-                // No output is required when there are no background jobs.
+                printJobs(stdoutRedirectFile);
             }
 
             else {
